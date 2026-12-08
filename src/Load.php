@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Instapro\CodingStandard;
 
 use Instapro\CodingStandard\Rule\ConstructorArgumentsOnNewLinesRule;
+use Instapro\CodingStandard\Rule\NamedArgumentsRule;
 use PhpCsFixer\Config;
 use PhpCsFixer\ConfigInterface;
 use PhpCsFixer\Runner\Parallel\ParallelConfigFactory;
@@ -14,12 +15,14 @@ final class Load
     public static function configuration(iterable $finder): ConfigInterface
     {
         $constructorArgumentsOnNewLinesRule = new ConstructorArgumentsOnNewLinesRule();
+        $namedArgumentsRule = new NamedArgumentsRule();
 
         $config = (new Config('Instapro'))
-            ->registerCustomFixers([$constructorArgumentsOnNewLinesRule])
+            ->registerCustomFixers([$constructorArgumentsOnNewLinesRule, $namedArgumentsRule])
             ->setRiskyAllowed(true)
             ->setRules([
                 $constructorArgumentsOnNewLinesRule->getName() => true,
+                $namedArgumentsRule->getName() => true,
                 '@Symfony' => true,
                 '@Symfony:risky' => true,
                 '@PHP8x2Migration' => true,

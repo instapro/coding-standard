@@ -6,6 +6,7 @@ namespace Instapro\CodingStandard\Test;
 
 use Exception;
 use InvalidArgumentException;
+use PhpCsFixer\Fixer\ConfigurableFixerInterface;
 use PhpCsFixer\Fixer\FixerInterface;
 use PhpCsFixer\Linter\CachingLinter;
 use PhpCsFixer\Linter\ProcessLinter;
@@ -24,15 +25,19 @@ abstract class AbstractFixer extends TestCase
     protected function setUp(): void
     {
         $this->fixer = $this->createFixer();
-        $this->linter = new CachingLinter(
-            new ProcessLinter(),
-        );
+        $this->linter = new CachingLinter(new ProcessLinter());
     }
 
     abstract protected function createFixer(): FixerInterface;
 
-    protected function doTest(string $expected, ?string $input = null): void
+    /** @param array<string, mixed> $configuration */
+    protected function doTest(string $expected, ?string $input = null, array $configuration = []): void
     {
+        if ($configuration !== []) {
+            self::assertInstanceOf(ConfigurableFixerInterface::class, $this->fixer);
+            $this->fixer->configure($configuration);
+        }
+
         if ($expected === $input) {
             throw new InvalidArgumentException('Input parameter must not be equal to expected parameter.');
         }
@@ -53,18 +58,19 @@ abstract class AbstractFixer extends TestCase
             }
 
             self::assertSame(
-                $tokens->generateCode(),
-                $expected,
-                'Code build on input code must match expected code.',
+                expected: $expected,
+                actual: $tokens->generateCode(),
+                message: 'Code build on input code must match expected code.',
             );
             self::assertTrue($tokens->isChanged(), 'Tokens collection built on input code must be marked as changed after fixing.');
 
             $tokens->clearEmptyTokens();
 
+            $uniqueTokens = array_unique(array_map(static fn (Token $token): string => spl_object_hash($token), $tokens->toArray()));
             self::assertSame(
-                count($tokens),
-                count(array_unique(array_map(static fn (Token $token): string => spl_object_hash($token), $tokens->toArray()))),
-                'Token items inside Tokens collection must be unique.',
+                expected: count($tokens),
+                actual: count($uniqueTokens),
+                message: 'Token items inside Tokens collection must be unique.',
             );
 
             Tokens::clearCache();
@@ -82,9 +88,9 @@ abstract class AbstractFixer extends TestCase
         }
 
         self::assertSame(
-            $tokens->generateCode(),
-            $expected,
-            'Code build on expected code must not change.',
+            expected: $expected,
+            actual: $tokens->generateCode(),
+            message: 'Code build on expected code must not change.',
         );
     }
 
